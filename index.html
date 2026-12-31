@@ -1,0 +1,86 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#103531"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'"><title>一点压缩 · 免费压缩照片到指定 KB</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f1;color:#123932;font:15px/1.55 system-ui,sans-serif}main{width:min(100% - 28px,680px);margin:auto;padding-bottom:54px}header{background:radial-gradient(ellipse at 90% 0,#245c4f,transparent 70%),#103531;color:white;padding:24px 0 64px}header>div{width:min(100% - 40px,660px);margin:auto}nav,.row{display:flex;align-items:center;justify-content:space-between;gap:8px}nav{font-size:13px;color:#d5e7de}nav b{color:#dcff84;letter-spacing:2px}h1{font-size:38px;letter-spacing:1px;margin:22px 0 2px}header p{margin:0;color:#e5eee8}section,article{background:white;border-radius:22px;padding:20px;box-shadow:0 5px 24px #10353109;margin:14px 0}section{margin-top:-39px}button,input,select,a{font:inherit;color:inherit;border:1px solid #dbe5df;border-radius:12px;background:white;padding:10px;min-width:0}button,a,summary,label{cursor:pointer;touch-action:manipulation}button,a{font-weight:600;text-decoration:none;text-align:center}button:disabled{opacity:.6}button:active,a:active{transform:scale(.98)}.picker{display:flex;justify-content:center;align-items:center;gap:14px;background:#f3faf3;border:1.5px dashed #83b49e;padding:22px 5px;border-radius:16px}.picker strong{font-size:19px}.picker:focus-within{outline:2px solid teal}small,footer{display:block;color:#55716a;font-size:13px}h3{font-size:16px;margin:20px 0 10px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.grid button{padding:11px 0;font-size:14px}.on{background:#defb96;border-color:#9bbf50}input,select{font-size:16px;width:100%;margin:5px 0}details{margin:18px 0}summary{font-size:14px;font-weight:600}details label{flex:1;font-size:13px}.primary{display:block;width:100%;background:#103e36;border:none;color:#e1ff93;padding:14px;font-size:17px}#status{color:#995210;margin:8px 0}#status:empty{margin:0}article img{width:100%;max-height:300px;object-fit:contain;background:#eef2ee;border-radius:12px;margin:12px 0}article b{overflow-wrap:anywhere}article a{display:block;flex:1;background:#dcfb90;border:0}article small{margin:6px 0}footer{text-align:center;padding:5px 0}footer a{background:none;border:0;display:inline-block} [hidden]{display:none!important}
+</style>
+<header><div><nav><b>◩ 一点工具箱</b><span>本机处理 · 照片不上传</span></nav><h1>一点压缩<span style="color:#dcff84">.</span></h1><p>选好大小，把照片压到指定 KB 以内。</p></div></header>
+<main><section>
+<label class="picker" id="drop"><input type=file multiple accept="image/*" id="files" style="position:absolute;width:1px;height:1px;opacity:0"><svg width="50" height="50" viewBox="0 0 50 50"><rect width="50" height="50" rx="15" fill="#dafa87"/><path d="M12 31V16Q12 13 15 13H32Q35 13 35 16V23M12 31L21 22L28 29M12 31Q12 35 16 35H24M34 27V41M27 34H41" stroke="#103531" stroke-width="2.5" fill="none" stroke-linecap="round"/><circle cx="28" cy="19" r="2.5" fill="#103531"/></svg><div><strong id="pick">选择照片</strong><small>可多选，最多 10 张 · 支持拖放</small></div></label>
+<div class="row"><h3>目标大小</h3><small>1 KB 按 1000 字节计算</small></div>
+<div class="grid" id="sizes"></div><div id="custom" hidden><input id="kb" aria-label="自定义 KB" type=number inputmode=numeric placeholder="输入大小，5–20000 KB"></div>
+<details><summary>更多设置　·　尺寸与格式</summary><div class="row"><label>宽度 px<input type=number inputmode=numeric id="w" placeholder="自动"></label><label>高度 px<input type=number inputmode=numeric id="h" placeholder="自动"></label></div><small>留空时自动调整。填一项等比缩放，两项都填会居中裁剪，请检查预览。最长边 4096，最多 1200 万像素。</small>
+<select id="fmt" aria-label="输出格式"><option value="jpeg">JPG · 推荐，透明区域转白底</option><option value="png">PNG · 保留透明，可能缩小尺寸</option></select></details>
+<button id="go" class="primary">开始压缩</button><div id="status" role="status"></div></section>
+<div class="row" id="bar" hidden><b>处理结果</b><button id="clear">清空照片</button></div><div id="out"></div>
+<footer>免费 · 无需注册 · 无水印<br>支持 JPG、PNG 等浏览器可读取的静态照片。<br>无法下载时请在系统浏览器打开，或长按结果图保存。<br>报名照片请按具体要求核对尺寸和内容。</footer></main>
+<script>
+const $=id=>document.getElementById(id),say=t=>$('status').textContent=t
+let target=100,files=[],urls=[],busy=false
+function reset(){urls.forEach(u=>URL.revokeObjectURL(u));urls=[];$('out').replaceChildren();$('bar').hidden=true;say('')}
+function choose(list){if(busy)return;reset();files=Array.from(list).slice(0,10);$('pick').textContent=files.length?'已选 '+files.length+' 张 · 重选':'选择照片';$('bar').hidden=!files.length;if(list.length>10)say('已选前 10 张，请分批处理。')}
+$('files').onchange=e=>{if(e.target.files.length)choose(e.target.files);e.target.value=''}
+$('drop').ondragover=e=>e.preventDefault();$('drop').ondrop=e=>{e.preventDefault();choose(e.dataTransfer.files)}
+$('clear').onclick=()=>choose([])
+for(let n of [10,20,50,100,200,0]){
+ let b=document.createElement('button');b.textContent=n?n+' KB':'自定义';$('sizes').append(b)
+ b.onclick=()=>{target=n;for(let x of $('sizes').children){x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)}$('custom').hidden=!!n;if(!n)$('kb').focus()}
+ if(n===100)b.click()
+}
+const size=n=>(Math.ceil(n/10)/100)+' KB'
+function elem(tag,parent,t){let x=document.createElement(tag);parent.append(x);if(t)x.textContent=t;return x}
+async function processFile(f,card,limit,w,h,fmt){
+ if(f.size>40000000)throw Error('单张请控制在 40 MB 以内')
+ let img=new Image(),src=URL.createObjectURL(f),c=document.createElement('canvas')
+ try{
+ await new Promise((ok,no)=>{img.onload=ok;img.onerror=()=>no(Error('无法读取，请先转成 JPG 或 PNG'));img.src=src})
+ let a=img.naturalWidth,b=img.naturalHeight,locked=w||h
+ let ratio=Math.min(1,4096/Math.max(a,b),Math.sqrt(12000000/a/b))
+ let x=w||Math.max(1,Math.round(h?h*a/b:a*ratio)),y=h||Math.max(1,Math.round(w?w*b/a:b*ratio))
+ if(Math.max(x,y)>4096||x*y>12000000)throw Error('输出尺寸过大，请降低宽高')
+ let best,encode=q=>new Promise((ok,no)=>c.toBlob(blob=>blob&&blob.type==='image/'+fmt?ok(blob):no(Error('编码失败，请减小尺寸')),'image/'+fmt,q))
+ for(let round=0;round<24;round++){
+ c.width=x;c.height=y;let ctx=c.getContext('2d');ctx.imageSmoothingQuality='high'
+ if(fmt==='jpeg'){ctx.fillStyle='#fff';ctx.fillRect(0,0,x,y)}
+ let scale=Math.max(x/a,y/b)
+ ctx.drawImage(img,(x-a*scale)/2,(y-b*scale)/2,a*scale,b*scale)
+ let lo=locked?.06:.56,hi=.96,low=await encode(lo)
+ if(low.size<=limit){
+ best=low
+ if(fmt==='jpeg'){
+ let high=await encode(hi)
+ if(high.size<=limit)best=high
+ else for(let i=0;i<7;i++){let q=(lo+hi)/2,t=await encode(q);if(t.size<=limit){best=t;lo=q}else hi=q}
+ }
+ break
+ }
+ if(locked)break
+ let k=Math.min(.88,Math.sqrt(limit/low.size)*.94)
+ x=Math.max(1,Math.floor(x*k));y=Math.max(1,Math.floor(y*k))
+ }
+ if(!best)throw Error('指定尺寸下未达到目标，试试提高 KB、清空宽高或选择 JPG。')
+ let url=URL.createObjectURL(best);urls.push(url)
+ elem('small',card,'原图 '+a+' × '+b+' · '+size(f.size))
+ elem('strong',card,'结果 '+x+' × '+y+' · '+size(best.size)+' · '+fmt.replace('jpeg','jpg').toUpperCase())
+ let preview=elem('img',card);preview.alt='压缩后预览';preview.src=url
+ let row=elem('div',card);row.className='row'
+ let toggle=elem('button',row,'看原图')
+ toggle.onclick=()=>{if(preview.src===url){let orig=URL.createObjectURL(f);urls.push(orig);preview.src=orig;toggle.textContent='看结果'}else{URL.revokeObjectURL(preview.src);preview.src=url;toggle.textContent='看原图'}}
+ let save=elem('a',row,'下载结果');save.href=url;save.download=f.name.replace(/\.[^.]+$/,'')+'-一点压缩.'+(fmt==='jpeg'?'jpg':'png')
+ if(best.size>=f.size)elem('small',card,'原图已经更小，如无需调整格式或尺寸可保留原图。')
+ }finally{URL.revokeObjectURL(src);c.width=c.height=1;img.src=''}
+}
+$('go').onclick=async()=>{
+ if(!files.length){$('files').click();say('选好照片后，点“开始压缩”。');return}
+ let kb=target||Number($('kb').value),w=+$('w').value,h=+$('h').value,fmt=$('fmt').value
+ if(!Number.isInteger(kb)||kb<5||kb>20000)return say('请输入 5 至 20000 之间的整数 KB。')
+ if([w,h].some(v=>!Number.isInteger(v)||v<0||v>4096))return say('宽高请填 1–4096 的整数，或留空。')
+ reset();busy=true;$('bar').hidden=false
+ let controls=document.querySelectorAll('section button,input,select,#clear');controls.forEach(x=>x.disabled=true)
+ let count=0
+ try{for(let f of files){
+ say('处理中 '+(count+1)+' / '+files.length)
+ let card=elem('article',$('out'));elem('b',card,f.name)
+ try{await processFile(f,card,kb*1000,w,h,fmt);count++}catch(e){elem('p',card,e.message||'无法处理这张照片')}
+ }say('成功 '+count+' / '+files.length+' 张，请在下方查看结果。')}
+ finally{busy=false;controls.forEach(x=>x.disabled=false)}
+}
+</script></html>
