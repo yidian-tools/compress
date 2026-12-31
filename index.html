@@ -11,7 +11,7 @@
 <select id="fmt" aria-label="输出格式"><option value="jpeg">JPG · 推荐，透明区域转白底</option><option value="png">PNG · 保留透明，可能缩小尺寸</option></select></details>
 <button id="go" class="primary">开始压缩</button><div id="status" role="status"></div></section>
 <div class="row" id="bar" hidden><b>处理结果</b><button id="clear">清空照片</button></div><div id="out"></div>
-<footer>免费 · 无需注册 · 无水印<br>支持 JPG、PNG 等浏览器可读取的静态照片。<br>保存到相册需系统确认，选项因浏览器而异。<br>报名照片请按具体要求核对尺寸和内容。</footer></main>
+<footer>免费 · 无需注册 · 无水印<br>支持 JPG、PNG 等浏览器可读取的静态照片。<br>网页版保存到下载目录，也可长按压缩图保存。<br><a href="compress.apk" download>下载安卓相册版 APK · Android 10 及以上</a><br>安装版可写入系统媒体库，鸿蒙兼容性待验证。<br>报名照片请按具体要求核对尺寸和内容。</footer></main>
 <script>
 const $=id=>document.getElementById(id),say=t=>$('status').textContent=t
 let target=100,files=[],urls=[],busy=false
@@ -64,23 +64,7 @@ async function processFile(f,card,limit,w,h,fmt){
  let row=elem('div',card);row.className='row'
  let toggle=elem('button',row,'看原图')
  toggle.onclick=()=>{if(preview.src===url){let orig=URL.createObjectURL(f);urls.push(orig);preview.src=orig;toggle.textContent='看结果'}else{URL.revokeObjectURL(preview.src);preview.src=url;toggle.textContent='看原图'}}
- let save=elem('a',row,'下载结果');save.href=url;save.download=f.name.replace(/\.[^.]+$/,'')+'-一点压缩.'+(fmt==='jpeg'?'jpg':'png')
- let album=elem('button',card,'保存到相册');album.className='primary';album.style.marginTop='10px'
- let note=elem('small',card,'保存的是压缩图。系统菜单中可选“存储图像”或“保存图片”，也可长按结果图。')
- note.setAttribute('role','status')
- album.onclick=async()=>{
-  preview.src=url;toggle.textContent='看原图'
-  try{
-   let data={files:[new File([best],save.download,{type:best.type})]}
-   if(navigator.share&&navigator.canShare&&navigator.canShare(data)){
-    await navigator.share(data)
-    note.textContent='请在相册确认。若菜单里没有保存选项，可长按上方压缩图保存。'
-    return
-   }
-  }catch(e){}
-  note.textContent='请长按上方压缩图，选择“保存图片”。如果没有此选项，请点“下载结果”保存到文件。'
-  preview.scrollIntoView({block:'center'})
- }
+ let save=elem('a',row,'下载压缩图');save.href=url;save.download=f.name.replace(/\.[^.]+$/,'')+'-一点压缩.'+(fmt==='jpeg'?'jpg':'png')
  if(best.size>=f.size)elem('small',card,'原图已经更小，如无需调整格式或尺寸可保留原图。')
  }finally{URL.revokeObjectURL(src);c.width=c.height=1;img.src=''}
 }
